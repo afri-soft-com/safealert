@@ -3,6 +3,7 @@ const {
   DEFAULT_PRIVACY_BODY,
   DEFAULT_PRIVACY_TITLE,
   DEFAULT_PRIVACY_VERSION,
+  PREVIOUS_DEFAULT_PRIVACY_BODIES,
 } = require("./privacyDefaults");
 
 const CLE_TITLE = "LEGAL_PRIVACY_TITLE";
@@ -35,14 +36,22 @@ const readMap = async () => {
   }
 };
 
-/** Idempotent — seed defaults if body key is missing. */
+const isPreviousDefault = (value) => {
+  const text = String(value || "").trim();
+  return PREVIOUS_DEFAULT_PRIVACY_BODIES.some((old) => old.trim() === text);
+};
+
+/**
+ * Idempotent — seed defaults if the body key is missing, and upgrade a copy
+ * that still holds an earlier default text (never one edited in the console).
+ */
 const ensurePrivacyDefaults = async () => {
   try {
     const exist = await pool.query(
-      `SELECT 1 FROM app_settings WHERE key = $1 LIMIT 1`,
+      `SELECT value FROM app_settings WHERE key = $1 LIMIT 1`,
       [CLE_BODY]
     );
-    if (exist.rows.length > 0) return;
+    if (exist.rows.length > 0 && !isPreviousDefault(exist.rows[0].value)) return;
     await upsertKey(CLE_TITLE, DEFAULT_PRIVACY_TITLE);
     await upsertKey(CLE_VERSION, DEFAULT_PRIVACY_VERSION);
     await upsertKey(CLE_BODY, DEFAULT_PRIVACY_BODY);

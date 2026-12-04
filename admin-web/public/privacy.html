@@ -77,7 +77,7 @@
       vos données lorsque vous utilisez l’application mobile et les services associés
       (API, console d’administration).
     </p>
-    <p><strong>Dernière mise à jour :</strong> 9 août 2026</p>
+    <p><strong>Dernière mise à jour :</strong> décembre 2026</p>
 
     <h2>1. Responsable du traitement</h2>
     <p>
@@ -89,8 +89,11 @@
     <ul>
       <li><strong>Compte :</strong> numéro de téléphone, pseudo, rôle (citoyen, leader, etc.).</li>
       <li><strong>Authentification :</strong> codes OTP envoyés par SMS (stockés de façon hashée, durée limitée).</li>
-      <li><strong>Localisation :</strong> position GPS lors d’un SOS, d’un signalement ou de la mise à jour de présence (avec votre autorisation).</li>
-      <li><strong>Contenu d’urgence :</strong> incidents SOS, descriptions, contacts de confiance, groupes de voisins.</li>
+      <li><strong>Localisation :</strong> position GPS lors d’un SOS, d’un trajet sécurisé, d’un signalement ou de la mise à jour de présence (avec votre autorisation).</li>
+      <li><strong>Niveau de batterie :</strong> pendant un SOS ou un trajet, pour prévenir vos contacts si votre téléphone va s’éteindre.</li>
+      <li><strong>Contenu d’urgence :</strong> incidents SOS, descriptions, photos, contacts de confiance, groupes de voisins et leurs messages.</li>
+      <li><strong>Fiche médicale (facultative) :</strong> groupe sanguin, allergies, maladies, traitements et note d’urgence, si vous la remplissez.</li>
+      <li><strong>Audio (facultatif) :</strong> enregistrement de 60 secondes au déclenchement d’un SOS si vous activez l’option, et messages vocaux envoyés dans un groupe (avec l’autorisation du micro).</li>
       <li><strong>Notifications :</strong> jeton Firebase Cloud Messaging (FCM) pour les alertes push.</li>
       <li><strong>Données techniques :</strong> journaux serveur nécessaires au fonctionnement et à la sécurité (ex. adresse IP pour le rate-limiting).</li>
     </ul>
@@ -99,6 +102,9 @@
     <ul>
       <li>Créer et sécuriser votre compte (OTP).</li>
       <li>Déclencher et diffuser des alertes SOS aux contacts / communauté.</li>
+      <li>Donner à vos proches les informations médicales utiles pendant un SOS.</li>
+      <li>Prévenir vos contacts si un trajet reste sans nouvelles ou si votre batterie est presque vide.</li>
+      <li>Envoyer des alertes de fortes pluies et d’inondation.</li>
       <li>Afficher la carte des incidents et l’annuaire d’urgence.</li>
       <li>Améliorer la fiabilité, la sécurité et la prévention des abus.</li>
       <li>Administrer la plateforme (comptes <em>platform_admin</em> uniquement).</li>
@@ -113,13 +119,17 @@
     <h2>5. Partage des données</h2>
     <ul>
       <li>Vos alertes peuvent être visibles par vos contacts de confiance, membres de groupes concernés, et opérateurs autorisés.</li>
+      <li>Votre fiche médicale n’est visible que par vos contacts de confiance et les opérateurs autorisés, et seulement pendant un SOS en cours.</li>
+      <li>L’enregistrement audio d’un SOS n’est accessible qu’à vous, vos contacts de confiance et les opérateurs autorisés. Les messages vocaux d’un groupe ne sont visibles que par ses membres.</li>
+      <li>Les alertes de pluie utilisent le service météo Open-Meteo : nous lui envoyons seulement les coordonnées d’une grille fixe de la ville, jamais votre position ni vos données.</li>
       <li>Prestataires techniques : hébergement (Render), base de données, SMS (ex. Twilio / SerdiPay), Firebase (notifications).</li>
       <li>Nous ne vendons pas vos données personnelles.</li>
     </ul>
 
     <h2>6. Conservation</h2>
     <p>
-      Les codes OTP expirent rapidement. Les comptes et incidents sont conservés tant que le service
+      Les codes OTP expirent rapidement. Les enregistrements audio et photos d’un SOS sont supprimés après 7 jours.
+      La fiche médicale est conservée jusqu’à ce que vous en effaciez le contenu ou supprimiez votre compte. Les comptes et incidents sont conservés tant que le service
       est utilisé, ou jusqu’à suppression de compte / demande d’effacement, sous réserve d’obligations légales.
     </p>
 
