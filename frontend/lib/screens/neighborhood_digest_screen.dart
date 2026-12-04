@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../data/incident_types.dart';
 import '../theme.dart';
 import '../services/api_service.dart';
 import '../utils/location_format.dart';
@@ -160,7 +161,9 @@ class _NeighborhoodDigestScreenState extends State<NeighborhoodDigestScreen> {
     final warnings = (summary?['warnings'] as num?)?.toInt() ?? 0;
     final info = (summary?['info'] as num?)?.toInt() ?? 0;
     final byType = (summary?['by_type'] as List?) ?? const [];
-    final incidents = (_digest?['incidents'] as List?) ?? const [];
+    final incidents = visibleIncidents(
+      ((_digest?['incidents'] as List?) ?? const []).whereType<Map>().toList(),
+    );
     final hours = (_digest?['window_hours'] as num?)?.toInt() ?? 24;
 
     return Scaffold(

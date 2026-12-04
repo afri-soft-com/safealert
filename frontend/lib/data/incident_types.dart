@@ -40,6 +40,17 @@ List<IncidentTypeDef> reportableIncidentTypes(
   return catalog.where((t) => !kCrimeIncidentSlugs.contains(t.slug)).toList();
 }
 
+/// Incidents to display on this platform. On iOS, reports of the crime types
+/// filed from Android stay hidden so the app shows no criminal reports
+/// (App Review 2.1). Works on raw API rows (`incident_type`).
+List<T> visibleIncidents<T extends Map>(List<T> incidents, {TargetPlatform? platform}) {
+  final target = platform ?? defaultTargetPlatform;
+  if (kIsWeb || target != TargetPlatform.iOS) return incidents;
+  return incidents
+      .where((i) => !kCrimeIncidentSlugs.contains(i['incident_type']?.toString()))
+      .toList();
+}
+
 /// SOS labels stay hardcoded — SOS is not a report-form type.
 String incidentTypeLabel(String? slug, {List<IncidentTypeDef>? catalog}) {
   if (slug == null || slug.isEmpty) return 'Signalement';

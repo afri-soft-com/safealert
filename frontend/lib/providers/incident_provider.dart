@@ -51,7 +51,8 @@ class IncidentProvider extends ChangeNotifier {
   bool _isOffline = false;
   List<IncidentTypeDef> _incidentTypes = List<IncidentTypeDef>.from(kFallbackIncidentTypes);
 
-  List<Map<String, dynamic>> get incidents => _incidents;
+  /// Hides crime report types on iOS (see [visibleIncidents]).
+  List<Map<String, dynamic>> get incidents => visibleIncidents(_incidents);
   Map<String, dynamic>? get stats => _stats;
   List<Map<String, dynamic>> get heatmap => _heatmap;
   Map<String, dynamic>? get lastSosAlert => _lastSosAlert;

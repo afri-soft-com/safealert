@@ -25,4 +25,17 @@ void main() {
     final android = reportableIncidentTypes(kFallbackIncidentTypes, platform: TargetPlatform.android);
     expect(android.length, kFallbackIncidentTypes.length);
   });
+
+  test('iOS hides crime incidents already on the map, Android keeps them', () {
+    final rows = <Map<String, dynamic>>[
+      {'id': 1, 'incident_type': 'vol'},
+      {'id': 2, 'incident_type': 'accident'},
+      {'id': 3, 'incident_type': 'suspect'},
+    ];
+    expect(
+      visibleIncidents(rows, platform: TargetPlatform.iOS).map((r) => r['id']),
+      [2],
+    );
+    expect(visibleIncidents(rows, platform: TargetPlatform.android), hasLength(3));
+  });
 }

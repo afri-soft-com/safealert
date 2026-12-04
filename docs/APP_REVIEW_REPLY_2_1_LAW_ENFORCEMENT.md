@@ -16,6 +16,8 @@ app instead (see `reportableIncidentTypes` in `frontend/lib/data/incident_types.
   appelez les numéros officiels (onglet Urgences)."
 - Two safety tips that said "signalez via l'app" now say to call official services and
   warn neighbours/relatives.
+- Since build 126, older reports of those types (filed from Android) are hidden on the
+  iOS map, home screen and neighbourhood summary (`visibleIncidents`).
 
 Before replying: select the new build in iOS App 1.0, then send the reply below and click
 **Resubmit to App Review**.
@@ -41,7 +43,8 @@ In the new build we made these changes:
 
 1. We removed the report categories that could be read as criminal reports
    ("Assault", "Theft", "Suspicious person"). Users can only report accidents, fires
-   and other hazards.
+   and other hazards, and older reports of those categories are no longer shown on
+   the map or in the neighbourhood summary.
 2. The report form now states clearly that SafeAlert does not send reports to the
    police, and that users should call the official emergency numbers in an emergency.
 3. We reworded the safety tips that mentioned reporting through the app.
