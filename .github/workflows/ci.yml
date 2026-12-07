@@ -187,7 +187,7 @@ jobs:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
         run: |
           set -euo pipefail
-          export VITE_API_BASE_URL="${API_BASE_URL:-https://safealert-api.onrender.com/api}"
+          export VITE_API_BASE_URL="${API_BASE_URL:-https://safealert-api.afri-soft.com/api}"
           export VITE_GOOGLE_CLIENT_ID="${VITE_GOOGLE_CLIENT_ID:-}"
           npm run build
 
@@ -434,7 +434,7 @@ jobs:
           PRODUCTION_URL: ${{ secrets.PRODUCTION_URL }}
         run: |
           set -euo pipefail
-          BASE="${PRODUCTION_URL:-https://safealert-api.onrender.com}"
+          BASE="${PRODUCTION_URL:-https://safealert-api.afri-soft.com}"
           BASE="${BASE%/}"
           ok=0
           for attempt in $(seq 1 24); do
@@ -511,7 +511,7 @@ jobs:
           sed -i 's/^org.gradle.jvmargs=.*/org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -Dfile.encoding=UTF-8/' android/gradle.properties
           sed -i 's/^android.enableJetifier=.*/android.enableJetifier=false/' android/gradle.properties
           printf '\norg.gradle.daemon=false\norg.gradle.vfs.watch=false\n' >> android/gradle.properties
-          BASE="${API_BASE_URL:-https://safealert-api.onrender.com/api}"
+          BASE="${API_BASE_URL:-https://safealert-api.afri-soft.com/api}"
           GOOGLE_ID="${GOOGLE_SERVER_CLIENT_ID:-}"
           flutter build appbundle --release \
             --dart-define=API_BASE_URL="$BASE" \

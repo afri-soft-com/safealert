@@ -176,7 +176,7 @@ jobs:
           GOOGLE_SERVER_CLIENT_ID: ${{ vars.GOOGLE_SERVER_CLIENT_ID }}
         run: |
           set -euo pipefail
-          BASE="${API_BASE_URL:-https://safealert-api.onrender.com/api}"
+          BASE="${API_BASE_URL:-https://safealert-api.afri-soft.com/api}"
           GOOGLE_ID="${GOOGLE_SERVER_CLIENT_ID:-}"
           flutter build ipa --release \
             --export-options-plist=ios/ExportOptions.plist \

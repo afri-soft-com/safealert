@@ -9,7 +9,7 @@ class GeocodeService {
   factory GeocodeService() => _instance;
 
   static const _userAgent =
-      'SafeAlert/1.0 (citizen-safety-app; https://safealert-api.onrender.com)';
+      'SafeAlert/1.0 (citizen-safety-app; https://safealert-api.afri-soft.com)';
   static const _reverseUrl = 'https://nominatim.openstreetmap.org/reverse';
   static const _searchUrl = 'https://nominatim.openstreetmap.org/search';
   static const _minInterval = Duration(milliseconds: 1100);

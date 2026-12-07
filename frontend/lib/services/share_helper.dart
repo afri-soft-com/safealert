@@ -9,8 +9,8 @@ class ShareHelper {
   /// Used for QR codes that phone cameras can open — must NEVER include `/api`
   /// or Safari hits the JSON 404 handler (`Page introuvable`).
   static String get publicWebOrigin {
-    const fallback = 'https://safealert-api.onrender.com';
-    final api = ApiService.baseUrl; // e.g. https://safealert-api.onrender.com/api
+    const fallback = 'https://safealert-api.afri-soft.com';
+    final api = ApiService.baseUrl; // e.g. https://safealert-api.afri-soft.com/api
     final uri = Uri.tryParse(api);
     if (uri == null || !uri.hasScheme || uri.host.isEmpty) return fallback;
     final port = uri.hasPort && uri.port != 80 && uri.port != 443
