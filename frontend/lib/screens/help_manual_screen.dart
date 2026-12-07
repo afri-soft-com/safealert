@@ -4,7 +4,7 @@ import '../providers/auth_provider.dart';
 import '../theme.dart';
 import '../widgets/status_bar.dart';
 
-const _kHostedManualUrl = 'https://safealert-admin.onrender.com/manuel.html';
+const _kHostedManualUrl = 'https://safealert-admin.afri-soft.com/manuel.html';
 
 /// Manuel d'utilisation filtré selon le rôle plateforme.
 class HelpManualScreen extends StatelessWidget {

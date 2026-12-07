@@ -121,7 +121,7 @@ services:
       - key: ADMIN_WEB_VERSION
         sync: false
       - key: ADMIN_WEB_URL
-        value: "https://safealert-admin.onrender.com"
+        value: "https://safealert-admin.afri-soft.com"
 
   - type: web
     name: safealert-admin
@@ -153,6 +153,6 @@ services:
         destination: /index.html
     envVars:
       - key: VITE_API_BASE_URL
-        value: https://safealert-api.onrender.com/api
+        value: https://safealert-api.afri-soft.com/api
       - key: VITE_GOOGLE_CLIENT_ID
         sync: false

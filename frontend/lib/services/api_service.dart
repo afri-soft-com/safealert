@@ -13,7 +13,7 @@ class ApiService {
   /// `flutter run --dart-define=API_BASE_URL=http://10.0.2.2:3000/api`
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'https://safealert-api.onrender.com/api',
+    defaultValue: 'https://safealert-api.afri-soft.com/api',
   );
 
   /// Délai réseau (cold start Render peut dépasser 60 s).

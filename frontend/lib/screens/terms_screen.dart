@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../theme.dart';
 import '../widgets/status_bar.dart';
 
-const _kHostedCguUrl = 'https://safealert-admin.onrender.com/cgu.html';
+const _kHostedCguUrl = 'https://safealert-admin.afri-soft.com/cgu.html';
 
 class TermsScreen extends StatelessWidget {
   final VoidCallback onBack;

@@ -1,7 +1,7 @@
 name: safealert
 description: "SafeAlert - Application de Sécurité Citoyenne"
 publish_to: 'none'
-version: 1.0.97+126
+version: 1.0.98+127
 
 environment:
   sdk: ^3.8.1

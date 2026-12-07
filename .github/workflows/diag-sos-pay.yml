@@ -51,8 +51,8 @@ jobs:
           (async () => {
             console.log("=== HEALTH REMOTE ===");
             for (const u of [
-              "https://safealert-api.onrender.com/health",
-              "https://safealert-api.onrender.com/health/ready",
+              "https://safealert-api.afri-soft.com/health",
+              "https://safealert-api.afri-soft.com/health/ready",
             ]) {
               const r = await fetch(u);
               console.log(u, await r.text());
