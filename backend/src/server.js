@@ -368,6 +368,11 @@ async function attachSocketRedisAdapter() {
 
 function startBackgroundJobs() {
   if (process.env.NODE_ENV === "test" || process.env.VITEST) return;
+  // Instance de test / migration : ne pas envoyer de pings, SMS ou notifications en double.
+  if (process.env.DISABLE_BACKGROUND_JOBS === "true") {
+    log("Background jobs disabled (DISABLE_BACKGROUND_JOBS=true)");
+    return;
+  }
 
   const { processOverdueTrips } = require("./controllers/tripController");
   const { purgeExpired } = require("./controllers/liveStatusController");
