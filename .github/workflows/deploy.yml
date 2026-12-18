@@ -257,7 +257,7 @@ jobs:
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4
         with:
-          name: safealert-aab-${{ github.ref_name }}
+          name: safealert-aab-${{ github.run_number }}
           path: frontend/build/app/outputs/bundle/release/app-release.aab
           retention-days: 30
 
