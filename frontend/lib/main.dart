@@ -787,13 +787,11 @@ class _AppShellState extends State<AppShell> with WidgetsBindingObserver {
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: topBannerShown
-          ? SystemUiOverlayStyle.light.copyWith(
-              statusBarColor: Colors.transparent,
+          ? const SystemUiOverlayStyle(
               statusBarIconBrightness: Brightness.light,
               statusBarBrightness: Brightness.dark,
             )
-          : SystemUiOverlayStyle.dark.copyWith(
-              statusBarColor: Colors.transparent,
+          : const SystemUiOverlayStyle(
               statusBarIconBrightness: Brightness.dark,
               statusBarBrightness: Brightness.light,
             ),
