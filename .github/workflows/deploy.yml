@@ -213,6 +213,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      # The runner's default JDK (25) breaks the Android Gradle build ("25.0.5.1").
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
