@@ -443,8 +443,7 @@ class AppUpdateBanner extends StatelessWidget {
         includeTopSafeArea ? MediaQuery.viewPaddingOf(context).top : 0.0;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light.copyWith(
-        statusBarColor: Colors.transparent,
+      value: const SystemUiOverlayStyle(
         statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
       ),

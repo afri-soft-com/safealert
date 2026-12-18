@@ -4,11 +4,14 @@ import android.content.Intent
 import android.os.Handler
 import android.os.Looper
 import android.view.KeyEvent
-import io.flutter.embedding.android.FlutterActivity
+import androidx.activity.enableEdgeToEdge
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
-class MainActivity : FlutterActivity() {
+// FlutterFragmentActivity (a ComponentActivity) so enableEdgeToEdge() is available:
+// Android 15+ draws behind the system bars; Play asks apps to opt in explicitly.
+class MainActivity : FlutterFragmentActivity() {
     companion object {
         const val ACTION_SILENT_SOS = "com.safealert.safealert.ACTION_SILENT_SOS"
         private const val CHANNEL = "com.safealert.safealert/volume_sos"
@@ -46,6 +49,7 @@ class MainActivity : FlutterActivity() {
         if (intent?.action == ACTION_SILENT_SOS) {
             pendingSilentSos = true
         }
+        enableEdgeToEdge()
         super.onCreate(savedInstanceState)
     }
 
