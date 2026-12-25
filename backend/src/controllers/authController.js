@@ -25,11 +25,17 @@ const promoteIfPlatformAdminPhone = async (user) => {
   return promoted.rows[0] || { ...user, role: "platform_admin" };
 };
 
-const createSessionToken = async (user, { deviceId, deviceLabel, fcmToken } = {}) => {
+const createSessionToken = async (user, { deviceId, deviceLabel, fcmToken, afrisoftSub } = {}) => {
   const jti = crypto.randomUUID();
   const resolvedDeviceId = deviceId || crypto.randomUUID();
   const token = jwt.sign(
-    { userId: user.id, role: user.role, jti, deviceId: resolvedDeviceId },
+    {
+      userId: user.id,
+      role: user.role,
+      jti,
+      deviceId: resolvedDeviceId,
+      ...(afrisoftSub ? { afs: afrisoftSub } : {}),
+    },
     process.env.JWT_SECRET,
     { expiresIn: process.env.JWT_EXPIRES_IN || "30d" }
   );
@@ -873,6 +879,11 @@ const deleteAccount = async (req, res) => {
 };
 
 module.exports = {
+  createSessionToken,
+  findUserByPhone,
+  platformAdminPhone,
+  publicSessionUser,
+  uniquePseudo,
   requestCode,
   verifyCode,
   googleLogin,

@@ -3,6 +3,7 @@ const { body } = require("express-validator");
 const { authenticate } = require("../middleware/auth");
 const { authRequestLimiter, authVerifyLimiter } = require("../middleware/rateLimit");
 const ctrl = require("../controllers/authController");
+const afrisoft = require("../controllers/compteAfrisoftController");
 
 const router = Router();
 
@@ -34,6 +35,15 @@ router.post(
     body("nom").optional().isString(),
   ],
   ctrl.appleLogin
+);
+router.get("/afrisoft/config", afrisoft.getConfig);
+router.get("/afrisoft/retour", afrisoft.callback);
+router.post("/afrisoft", authVerifyLimiter, afrisoft.login);
+router.post(
+  "/afrisoft/lier",
+  authVerifyLimiter,
+  (req, res, next) => (req.headers.authorization ? authenticate(req, res, next) : next()),
+  afrisoft.link
 );
 router.post(
   "/link-phone",

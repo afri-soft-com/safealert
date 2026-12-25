@@ -579,6 +579,19 @@ const migrate = async () => {
         ON users (apple_id) WHERE apple_id IS NOT NULL;
     `);
 
+    // Compte AfriSoft (shared sign-in). user_id stays NULL until the person agrees to link.
+    await client.query(`
+      CREATE TABLE IF NOT EXISTS compte_afrisoft (
+        sub VARCHAR(64) PRIMARY KEY,
+        user_id UUID UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+        refresh_token TEXT,
+        checked_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+        check_started_at TIMESTAMP WITH TIME ZONE,
+        revoked_at TIMESTAMP WITH TIME ZONE,
+        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+      );
+    `);
+
     // ── AfriSoft pay hub: premium intents + platform treasury ──
     // premium_payment_intents = table used by premiumPayments.js (live Mobile Money).
     await client.query(`

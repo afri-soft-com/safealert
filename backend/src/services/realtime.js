@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { pool } = require("../config/database");
+const { isSessionAllowed } = require("./compteAfrisoft");
 
 /**
  * Socket.IO access control.
@@ -19,7 +20,7 @@ function verifySocketToken(token) {
   try {
     const decoded = jwt.verify(raw, process.env.JWT_SECRET);
     if (!decoded || !decoded.userId) return null;
-    return { userId: String(decoded.userId), role: decoded.role || null };
+    return { userId: String(decoded.userId), role: decoded.role || null, afs: decoded.afs, iat: decoded.iat };
   } catch (_) {
     return null;
   }
@@ -42,7 +43,7 @@ async function loadLiveUser(userId) {
 
 async function joinRooms(socket, token) {
   const claims = verifySocketToken(token);
-  if (!claims) return false;
+  if (!claims || !(await isSessionAllowed(claims))) return false;
   const live = await loadLiveUser(claims.userId);
   if (!live) return false;
   socket.data.userId = claims.userId;
