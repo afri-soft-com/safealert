@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Assistance / Support — SafeAlert</title>
+  <style>
+    :root {
+      --bg: #0b6e6e;
+      --ink: #14201f;
+      --muted: #4a5c5a;
+      --card: #ffffff;
+      --line: #d7e5e3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top left, rgba(11, 110, 110, 0.18), transparent 40%),
+        linear-gradient(180deg, #f3faf9 0%, #eef6f5 100%);
+      line-height: 1.65;
+    }
+    header {
+      background: linear-gradient(135deg, #0b6e6e, #063d3d);
+      color: #fff;
+      padding: 48px 20px 40px;
+    }
+    header .wrap, main {
+      max-width: 760px;
+      margin: 0 auto;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.8rem, 4vw, 2.4rem);
+      letter-spacing: 0.02em;
+    }
+    header .subtitle { color: #fff; opacity: 0.9; margin: 0; font-family: system-ui, sans-serif; font-size: 0.95rem; }
+    main {
+      background: var(--card);
+      margin-top: -24px;
+      margin-bottom: 48px;
+      padding: 32px 24px 48px;
+      border-radius: 18px;
+      box-shadow: 0 18px 40px rgba(6, 61, 61, 0.08);
+      border: 1px solid var(--line);
+    }
+    h2 {
+      margin-top: 2rem;
+      font-size: 1.25rem;
+      color: var(--bg);
+    }
+    p, li { font-family: system-ui, -apple-system, Segoe UI, sans-serif; color: var(--muted); }
+    ul { padding-left: 1.2rem; }
+    a { color: var(--bg); }
+    .meta {
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+      border-top: 1px solid var(--line);
+      margin-top: 2.5rem;
+      padding-top: 1rem;
+    }
+    .contact {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 16px 20px;
+      background: #f3faf9;
+    }
+    .contact a { font-weight: 700; overflow-wrap: anywhere; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Assistance SafeAlert</h1>
+      <p class="subtitle">Une question, un problème ? Écrivez-nous. · <a href="#english" style="color:#fff">English</a></p>
+    </div>
+  </header>
+  <main>
+    <h2>Nous contacter</h2>
+    <div class="contact">
+      <p>E-mail : <a href="mailto:celestinkas@gmail.com?subject=Assistance%20SafeAlert">celestinkas@gmail.com</a></p>
+      <p>Indiquez votre modèle de téléphone, la version de l’application et ce qui s’est passé. N’envoyez jamais votre code PIN ni un code reçu par SMS.</p>
+    </div>
+    <p><strong>SafeAlert n’est pas un service d’urgence.</strong> En danger immédiat, appelez les numéros officiels.</p>
+
+    <h2>Questions fréquentes</h2>
+    <ul>
+      <li><strong>Je ne reçois pas le code SMS.</strong> Vérifiez le numéro et l’indicatif (+243), attendez une minute, puis redemandez un code.</li>
+      <li><strong>J’ai oublié mon code PIN.</strong> Sur l’écran de connexion, touchez « Code PIN oublié » : un SMS vous permet d’en créer un nouveau.</li>
+      <li><strong>J’ai envoyé un SOS par erreur.</strong> Touchez « Fausse alerte — annuler » dans les minutes qui suivent.</li>
+      <li><strong>Je ne reçois pas les alertes.</strong> Autorisez les notifications et la localisation pour SafeAlert dans les réglages du téléphone.</li>
+      <li><strong>Je veux supprimer mon compte.</strong> Dans l’application : Paramètres, puis suppression du compte. Sans accès à l’application, écrivez-nous à l’adresse ci-dessus.</li>
+    </ul>
+    <p>Guide complet : <a href="/manuel.html">Manuel utilisateur</a></p>
+
+    <section id="english" lang="en">
+      <h2>Support (English)</h2>
+      <div class="contact">
+        <p>Email: <a href="mailto:celestinkas@gmail.com?subject=SafeAlert%20support">celestinkas@gmail.com</a></p>
+        <p>Please include your phone model, the app version and what happened. Never send your PIN or an SMS code.</p>
+      </div>
+      <p><strong>SafeAlert is not an emergency service.</strong> In immediate danger, call the official emergency numbers.</p>
+      <ul>
+        <li><strong>No SMS code?</strong> Check the number and country code (+243), wait one minute, then request a new code.</li>
+        <li><strong>Forgot your PIN?</strong> Tap “Code PIN oublié” on the sign-in screen to create a new one by SMS.</li>
+        <li><strong>Sent an SOS by mistake?</strong> Tap “Fausse alerte — annuler” within the next few minutes.</li>
+        <li><strong>Not receiving alerts?</strong> Allow notifications and location for SafeAlert in your phone settings.</li>
+        <li><strong>Delete your account?</strong> Use Settings in the app, or email us if you cannot sign in.</li>
+      </ul>
+    </section>
+
+    <div class="meta">
+      <p>SafeAlert — AfriSoft · <a href="https://afri-soft.com">afri-soft.com</a></p>
+      <p>
+        <a href="/manuel.html">Manuel</a> ·
+        <a href="/cgu.html">CGU</a> ·
+        <a href="/privacy.html">Confidentialité</a>
+      </p>
+    </div>
+  </main>
+</body>
+</html>

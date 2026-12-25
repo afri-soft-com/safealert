@@ -201,7 +201,7 @@ class _LiveCirclesScreenState extends State<LiveCirclesScreen> {
       if (mounted) {
         showAppSnackBar(
           context,
-          'Hors ligne — cercle en mode proximité (Wi‑Fi local / Bluetooth).',
+          'Hors ligne — cercle en mode proximité (Wi‑Fi local).',
         );
       }
     }
@@ -519,7 +519,7 @@ class _LiveCirclesScreenState extends State<LiveCirclesScreen> {
         if (mounted) {
           showAppSnackBar(
             context,
-            'Hors ligne — partage local actif (Wi‑Fi / Bluetooth). Sync serveur au retour réseau.',
+            'Hors ligne — partage local actif (Wi‑Fi). Sync serveur au retour réseau.',
           );
         }
       }

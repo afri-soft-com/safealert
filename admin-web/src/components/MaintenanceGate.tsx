@@ -15,6 +15,7 @@ const LEGAL_PATHS = new Set([
   "/cgu.html",
   "/manuel.html",
   "/privacy.html",
+  "/support.html",
 ]);
 
 export default function MaintenanceGate({ children }: { children: ReactNode }) {
