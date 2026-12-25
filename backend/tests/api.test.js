@@ -78,7 +78,7 @@ describe("Auth", () => {
       .send({ phone: "+243811234567" });
     expect(res.status).toBe(200);
     expect(res.body.message).toBe("Code envoyé");
-    expect(res.body.expiresIn).toBe(300);
+    expect(res.body.expiresIn).toBe(900);
   }, 15000);
 
   it("POST /api/auth/request-code returns fixed OTP_BYPASS_CODE as devCode", async () => {
@@ -100,6 +100,27 @@ describe("Auth", () => {
       else process.env.OTP_BYPASS_CODE = prevBypass;
     }
   }, 15000);
+
+  it("POST /api/auth/verify-code counts each try, at most 5 per code", async () => {
+    mockQuery.mockReset();
+    mockQuery.mockResolvedValueOnce({ rows: [{ id: "otp1", code_hash: validOtpHash }] });
+    const wrong = await request(app)
+      .post("/api/auth/verify-code")
+      .send({ phone: "+243811234567", code: "000000" });
+    expect(wrong.status).toBe(401);
+    const [sql, params] = mockQuery.mock.calls[0];
+    expect(sql).toMatch(/SET attempts = attempts \+ 1/);
+    expect(sql).toMatch(/attempts < \$2/);
+    expect(params).toEqual(["+243811234567", 5]);
+
+    // No row left (5 tries used): refused even with the right code.
+    mockQuery.mockReset();
+    mockQuery.mockResolvedValue({ rows: [] });
+    const spent = await request(app)
+      .post("/api/auth/verify-code")
+      .send({ phone: "+243811234567", code: "123456" });
+    expect(spent.status).toBe(401);
+  });
 
   it("POST /api/auth/request-code fails without phone", async () => {
     const res = await request(app).post("/api/auth/request-code").send({});

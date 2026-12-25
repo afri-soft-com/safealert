@@ -119,6 +119,7 @@ const migrate = async () => {
 
       CREATE INDEX IF NOT EXISTS idx_otp_phone ON otp_codes(phone);
       CREATE INDEX IF NOT EXISTS idx_otp_expires ON otp_codes(expires_at);
+      ALTER TABLE otp_codes ADD COLUMN IF NOT EXISTS attempts INTEGER NOT NULL DEFAULT 0;
 
       CREATE TABLE IF NOT EXISTS incident_verifications (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -54,7 +54,7 @@ Sources documentées : `backend/src/config/migrate.js`, `seed.js`, contrôleurs,
 | `id` | Automatique | UUID |
 | `phone` | Saisie utilisateur (app) | Numéro demandant le code |
 | `code_hash` | Automatique | Hash bcrypt du code à 6 chiffres généré serveur |
-| `expires_at` | Automatique | TTL 5 minutes (`OTP_TTL_SECONDS = 300`) |
+| `expires_at` | Automatique | TTL 15 minutes (`OTP_TTL_SECONDS`), 5 essais au plus par code (`attempts`) |
 | `used_at` | Automatique | Renseigné à la validation OTP |
 | `created_at` | Automatique | Horodatage insertion |
 

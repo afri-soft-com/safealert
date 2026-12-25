@@ -84,11 +84,30 @@ const uniquePseudo = async (base) => {
   return `Citoyen-${crypto.randomUUID().slice(0, 8)}`;
 };
 
-const OTP_TTL_SECONDS = 300;
+// 15 minutes: SMS often reach phones in DRC several minutes late.
+const OTP_TTL_SECONDS = 15 * 60;
+/** Tries allowed per code, from any IP. After that a new code is needed. */
+const OTP_MAX_ATTEMPTS = 5;
 const OTP_PHONE_MAX = Number(process.env.OTP_PHONE_MAX_PER_WINDOW || 5);
 const ERR_PSEUDO_REQUIRED = "Pseudo requis pour créer un compte";
 const ERR_NO_ACCOUNT =
   "Aucun compte pour ce numéro. Cochez « Nouveau compte » pour vous inscrire.";
+
+/**
+ * Latest usable code for this phone. Counts the try in the same statement, before the
+ * code is compared, so parallel requests cannot get more than OTP_MAX_ATTEMPTS tries.
+ */
+const takeOtpAttempt = (phone) =>
+  pool.query(
+    `UPDATE otp_codes SET attempts = attempts + 1
+     WHERE id = (
+       SELECT id FROM otp_codes
+       WHERE phone = $1 AND used_at IS NULL AND expires_at > NOW()
+       ORDER BY created_at DESC LIMIT 1
+     ) AND used_at IS NULL AND attempts < $2
+     RETURNING id, code_hash`,
+    [phone, OTP_MAX_ATTEMPTS]
+  );
 
 const isTruthyFlag = (v) => v === true || v === "true" || v === 1 || v === "1";
 const isFalsyFlag = (v) => v === false || v === "false" || v === 0 || v === "0";
@@ -204,7 +223,7 @@ const requestCode = async (req, res) => {
     // Plain GSM text — SerdiPay rejects `<#>`, `@host #hash`, and sentence punctuation.
     // Autofill: Android SMS User Consent + iOS AutofillHints.oneTimeCode (no WebOTP lines).
     const otpMessage = sanitizeSmsPourSerdiPay(
-      `SafeAlert ${code} est votre code Valide 5 min`
+      `SafeAlert ${code} est votre code Valide 15 min`
     );
 
     let smsSent = false;
@@ -248,7 +267,7 @@ const requestCode = async (req, res) => {
           : "SMS non configuré — bypass temporaire (ALLOW_DEV_OTP).";
       console.warn("");
       console.warn("══════════════════════════════════════════════");
-      console.warn(`  [DEV OTP] ${phone} → ${code}  (valide 5 min)`);
+      console.warn(`  [DEV OTP] ${phone} → ${code}  (valide 15 min)`);
       console.warn(`  ${smsNote}`);
       if (!smsFailed) {
         console.warn("  DÉSACTIVER ALLOW_DEV_OTP / OTP_BYPASS_CODE en prod réelle.");
@@ -283,12 +302,7 @@ const verifyCode = async (req, res) => {
   }
 
   try {
-    const otpResult = await pool.query(
-      `SELECT id, code_hash FROM otp_codes
-       WHERE phone = $1 AND used_at IS NULL AND expires_at > NOW()
-       ORDER BY created_at DESC LIMIT 1`,
-      [phone]
-    );
+    const otpResult = await takeOtpAttempt(phone);
 
     if (otpResult.rows.length === 0) {
       return res.status(401).json({ error: "Code invalide ou expiré" });
@@ -617,12 +631,7 @@ const linkPhone = async (req, res) => {
       });
     }
 
-    const otpResult = await pool.query(
-      `SELECT id, code_hash FROM otp_codes
-       WHERE phone = $1 AND used_at IS NULL AND expires_at > NOW()
-       ORDER BY created_at DESC LIMIT 1`,
-      [phone]
-    );
+    const otpResult = await takeOtpAttempt(phone);
     if (otpResult.rows.length === 0) {
       return res.status(401).json({ error: "Code invalide ou expiré" });
     }
