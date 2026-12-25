@@ -41,7 +41,7 @@ La position GPS n'est transmise que lorsque vous déclenchez une alerte, signale
 Les incidents sont conservés pour l'historique communautaire. Vous pouvez supprimer votre compte depuis les paramètres.
 
 6. Sécurité
-Communications HTTPS, OTP hashés (expiration 5 min), jetons stockés localement.
+Communications HTTPS, OTP hashés (expiration 15 min), jetons stockés localement.
 
 7. Vos droits
 Accès, rectification ou suppression via « Supprimer le compte » ou le support store.
