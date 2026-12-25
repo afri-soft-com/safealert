@@ -1,6 +1,7 @@
 const jwt = require("jsonwebtoken");
 const { pool } = require("../config/database");
 const { isStaffRole, isSuperAdmin } = require("../services/appSettings");
+const { isSessionAllowed } = require("../services/compteAfrisoft");
 
 const authenticate = async (req, res, next) => {
   const header = req.headers.authorization;
@@ -15,6 +16,10 @@ const authenticate = async (req, res, next) => {
     req.userRole = decoded.role;
     req.sessionJti = decoded.jti || null;
     req.deviceId = decoded.deviceId || null;
+
+    if (!(await isSessionAllowed(decoded))) {
+      return res.status(401).json({ error: "Session expirée. Reconnectez-vous." });
+    }
 
     const skipLive = process.env.VITEST || process.env.NODE_ENV === "test";
     if (!skipLive) {
