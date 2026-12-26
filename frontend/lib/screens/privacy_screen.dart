@@ -47,7 +47,7 @@ Communications HTTPS, OTP hashés (expiration 5 min), jetons stockés localement
 Accès, rectification ou suppression via « Supprimer le compte » ou le support store.
 
 8. Contact
-Canal de contact de la fiche store SafeAlert.''';
+AFRISOFT SARL, 13, avenue Mbutsi, quartier Matonge, commune Mulekera, Beni, Nord-Kivu, RDC. dev@afri-soft.com''';
 
   @override
   void initState() {
