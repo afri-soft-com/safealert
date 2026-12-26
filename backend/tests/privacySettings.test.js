@@ -23,8 +23,8 @@ describe("ensurePrivacyDefaults", () => {
     expect(writes()).toHaveLength(4);
   });
 
-  it("upgrades a stored copy of the previous default", async () => {
-    mockQuery.mockResolvedValueOnce({ rows: [{ value: PREVIOUS_DEFAULT_PRIVACY_BODIES[0].trim() }] });
+  it.each(PREVIOUS_DEFAULT_PRIVACY_BODIES)("upgrades a stored copy of an earlier default (%#)", async (old) => {
+    mockQuery.mockResolvedValueOnce({ rows: [{ value: old.trim() }] });
     mockQuery.mockResolvedValue({ rows: [] });
     await ensurePrivacyDefaults();
     const values = writes().map(([, params]) => params[1]);
@@ -36,6 +36,11 @@ describe("ensurePrivacyDefaults", () => {
     mockQuery.mockResolvedValueOnce({ rows: [{ value: "# Ma politique" }] });
     await ensurePrivacyDefaults();
     expect(writes()).toHaveLength(0);
+  });
+
+  it("names the company and its address", () => {
+    expect(DEFAULT_PRIVACY_BODY).toMatch(/AFRISOFT SARL, 13, avenue Mbutsi/);
+    expect(PREVIOUS_DEFAULT_PRIVACY_BODIES).not.toContain(DEFAULT_PRIVACY_BODY);
   });
 
   it("covers the medical card, audio and Open-Meteo", () => {

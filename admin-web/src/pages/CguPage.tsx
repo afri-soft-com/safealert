@@ -4,11 +4,11 @@ export default function CguPage() {
       <header>
         <p className="legal-brand">SafeAlert — AfriSoft</p>
         <h1>Conditions générales d’utilisation</h1>
-        <p>Dernière mise à jour : 5 septembre 2026</p>
+        <p>Dernière mise à jour : 26 décembre 2026</p>
       </header>
       <article>
         <p>
-          SafeAlert est un service de sécurité citoyenne édité par AfriSoft (afri-soft.com).
+          SafeAlert est un service de sécurité citoyenne édité par AFRISOFT SARL (afri-soft.com).
           Ces CGU s’appliquent à l’application mobile, à l’API et à la console d’administration.
         </p>
         <h2>1. Objet</h2>
@@ -34,6 +34,11 @@ export default function CguPage() {
         <h2>5. Disponibilité</h2>
         <p>
           Le service est fourni « en l’état ». AfriSoft ne garantit pas une intervention physique.
+        </p>
+        <h2>6. Contact</h2>
+        <p>
+          Éditeur : AFRISOFT SARL, 13, avenue Mbutsi, quartier Matonge, commune Mulekera, Beni,
+          Nord-Kivu, RDC. Contact : dev@afri-soft.com.
         </p>
         <p className="legal-links">
           <a href="/manuel">Manuel utilisateur</a>

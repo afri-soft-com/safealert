@@ -47,14 +47,14 @@ class TermsScreen extends StatelessWidget {
                 ),
                 SizedBox(height: 12),
                 Text(
-                  'Dernière mise à jour : septembre 2026',
+                  'Dernière mise à jour : 26 décembre 2026',
                   style: TextStyle(fontSize: 11, color: AppColors.gris),
                 ),
                 SizedBox(height: 16),
                 _Section(
                   title: '1. Éditeur et objet',
                   body:
-                      'SafeAlert est un service de sécurité citoyenne édité par AfriSoft (afri-soft.com). '
+                      'SafeAlert est un service de sécurité citoyenne édité par AFRISOFT SARL (afri-soft.com). '
                       'Il permet d’envoyer des alertes SOS, d’informer des contacts de confiance et de consulter '
                       'une carte communautaire des incidents. Ces CGU encadrent l’usage de l’application mobile, '
                       'de l’API et de la console d’administration.',
@@ -95,8 +95,8 @@ class TermsScreen extends StatelessWidget {
                 _Section(
                   title: '7. Contact',
                   body:
-                      'Éditeur : AfriSoft — produit SafeAlert. Pas d’adresse postale publique à ce jour. '
-                      'Contact : fiche Google Play « SafeAlert » ou le support indiqué par AfriSoft.',
+                      'Éditeur : AFRISOFT SARL, 13, avenue Mbutsi, quartier Matonge, commune Mulekera, '
+                      'Beni, Nord-Kivu, RDC. Contact : dev@afri-soft.com.',
                 ),
                 const SizedBox(height: 16),
                 TextButton(

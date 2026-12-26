@@ -1,8 +1,8 @@
 # Conditions générales d’utilisation — SafeAlert
 
-Dernière mise à jour : septembre 2026
+Dernière mise à jour : 26 décembre 2026
 
-SafeAlert est un service de **sécurité citoyenne** édité par **AfriSoft** ([afri-soft.com](https://afri-soft.com)).
+SafeAlert est un service de **sécurité citoyenne** édité par **AFRISOFT SARL** ([afri-soft.com](https://afri-soft.com)).
 Ces CGU s’appliquent à l’application mobile, à l’API et à la console d’administration.
 
 ## 1. Objet
@@ -31,7 +31,7 @@ Le traitement des données est décrit dans la [politique de confidentialité](.
 
 ## 7. Contact
 
-Éditeur : AfriSoft — produit SafeAlert. Pas d’adresse postale publique à ce jour.
-Contact : fiche Google Play « SafeAlert » ou le support indiqué par AfriSoft.
+Éditeur : AFRISOFT SARL, 13, avenue Mbutsi, quartier Matonge, commune Mulekera, Beni, Nord-Kivu, RDC.
+Contact : dev@afri-soft.com.
 
 Versions applicatives : **Paramètres → CGU** (mobile) et [https://safealert-admin.onrender.com/cgu.html](https://safealert-admin.onrender.com/cgu.html) (web).
