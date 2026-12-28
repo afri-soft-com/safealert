@@ -224,7 +224,7 @@ class ApiService {
           (!looksTechnical(raw) && raw.isNotEmpty
               ? raw
               : messageForStatusCode(res.statusCode));
-      throw ApiException(message, res.statusCode);
+      throw ApiException(message, res.statusCode, body);
     }
     throw ApiException(messageForStatusCode(res.statusCode), res.statusCode);
   }

@@ -117,8 +117,8 @@ app.use(
     // SOS audio and group voice notes travel as base64 data URLs.
     limit: "2mb",
     verify: (req, _res, buf) => {
-      // Preserve raw body for AfriSoft hub webhook HMAC verification.
-      if (req.originalUrl && req.originalUrl.startsWith("/webhooks/")) {
+      // Preserve raw body for AfriSoft HMAC verification.
+      if (req.originalUrl && /^\/(webhooks\/|api\/auth\/afrisoft\/suppression)/.test(req.originalUrl)) {
         req.rawBody = buf.toString("utf8");
       }
     },

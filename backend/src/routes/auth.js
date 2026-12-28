@@ -4,6 +4,7 @@ const { authenticate } = require("../middleware/auth");
 const { authRequestLimiter, authVerifyLimiter } = require("../middleware/rateLimit");
 const ctrl = require("../controllers/authController");
 const afrisoft = require("../controllers/compteAfrisoftController");
+const { receiveDeletion } = require("../controllers/afrisoftDeletionController");
 
 const router = Router();
 
@@ -39,6 +40,7 @@ router.post(
 router.get("/afrisoft/config", afrisoft.getConfig);
 router.get("/afrisoft/retour", afrisoft.callback);
 router.post("/afrisoft", authVerifyLimiter, afrisoft.login);
+router.post("/afrisoft/suppression", receiveDeletion);
 router.post(
   "/afrisoft/lier",
   authVerifyLimiter,

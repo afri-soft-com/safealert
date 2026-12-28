@@ -7,7 +7,10 @@ import 'package:http/http.dart' as http;
 class ApiException implements Exception {
   final String message;
   final int statusCode;
-  ApiException(this.message, this.statusCode);
+
+  /// Answer of the server, when it says more than a message (code, ticket).
+  final Map<dynamic, dynamic> body;
+  ApiException(this.message, this.statusCode, [this.body = const {}]);
   @override
   String toString() => message;
 }
