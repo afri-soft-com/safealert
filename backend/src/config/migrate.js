@@ -651,6 +651,16 @@ const migrate = async () => {
         ON payment_intents(hub_reference)
         WHERE hub_reference IS NOT NULL;
 
+      -- A payment outlives the account (accounting): the person is detached, not the payment deleted.
+      ALTER TABLE premium_payment_intents ALTER COLUMN user_id DROP NOT NULL;
+      ALTER TABLE premium_payment_intents DROP CONSTRAINT IF EXISTS premium_payment_intents_user_id_fkey;
+      ALTER TABLE premium_payment_intents ADD CONSTRAINT premium_payment_intents_user_id_fkey
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+      ALTER TABLE payment_intents ALTER COLUMN user_id DROP NOT NULL;
+      ALTER TABLE payment_intents DROP CONSTRAINT IF EXISTS payment_intents_user_id_fkey;
+      ALTER TABLE payment_intents ADD CONSTRAINT payment_intents_user_id_fkey
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL;
+
       -- Names used by platformWallet.js
       CREATE TABLE IF NOT EXISTS platform_wallet (
         id UUID PRIMARY KEY,

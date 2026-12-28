@@ -14,6 +14,7 @@ import '../services/socket_service.dart';
 import '../services/trip_tracking_service.dart';
 import '../services/google_sign_in_service.dart';
 import '../services/apple_auth_service.dart';
+import '../services/compte_afrisoft_service.dart';
 import '../services/session_file.dart';
 
 const _kCachedUserKey = 'safealert_cached_user_v1';
@@ -49,6 +50,19 @@ abstract final class UserRoles {
     admin: 'Administrateur',
     platformAdmin: 'Super administrateur',
   };
+}
+
+/// Result of a sign-in through the Compte AfriSoft.
+enum AfrisoftOutcome {
+  signedIn,
+  cancelled,
+  failed,
+
+  /// An account already exists here: link it, if the person agrees.
+  askConsent,
+
+  /// Same, but it has not been used for long: sign in the former way first.
+  askProof,
 }
 
 class AuthProvider extends ChangeNotifier {
@@ -555,6 +569,79 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  String? _afrisoftTicket;
+
+  /// Null when the Compte AfriSoft is off or down: the former sign-in is used.
+  Future<AfrisoftConfig?> afrisoftConfig() async {
+    if (kIsWeb) return null;
+    try {
+      return AfrisoftConfig.parse(
+        await _api.get('/auth/afrisoft/config').timeout(const Duration(seconds: 6)),
+      );
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Phone, Google or Apple: all of them lead to the same Compte AfriSoft.
+  Future<AfrisoftOutcome> loginWithAfrisoft(AfrisoftConfig config, {String? method, String? phone}) {
+    _afrisoftTicket = null;
+    return _afrisoft(() async {
+      final answer = await CompteAfrisoftService.authorize(config, method: method, phone: phone);
+      if (answer == null) return null;
+      return {'path': '/auth/afrisoft', 'code': answer.code, 'codeVerifier': answer.verifier};
+    });
+  }
+
+  /// Links the existing SafeAlert account. Only call it once the person has agreed.
+  Future<AfrisoftOutcome> linkAfrisoft() =>
+      _afrisoft(() async => {'path': '/auth/afrisoft/lier', 'ticket': _afrisoftTicket, 'consent': true});
+
+  Future<AfrisoftOutcome> _afrisoft(Future<Map<String, dynamic>?> Function() prepare) async {
+    _loading = true;
+    _error = null;
+    notifyListeners();
+    try {
+      final body = await prepare();
+      if (body == null) return AfrisoftOutcome.cancelled;
+      final path = body.remove('path') as String;
+      final res = await _api.post(path, {
+        ...body,
+        'device_id': await _api.ensureDeviceId(),
+        'device_label': defaultTargetPlatform.name,
+      });
+      _afrisoftTicket = null;
+      await _api.setToken(res['token'] as String);
+      _user = res['user'] as Map<String, dynamic>;
+      _phone = _user?['phone'] as String?;
+      _isAuthenticated = true;
+      _isGuest = false;
+      await _cacheUser(_user);
+      await _refreshPinState();
+      final identity = _pinIdentity;
+      if (_pinPhone != null && identity != null && !_samePinIdentity(_pinPhone!, identity)) {
+        await _pin.clear();
+        await _refreshPinState();
+      }
+      _needsPinSetup = true;
+      _pinUnlocked = false;
+      await CompteAfrisoftService.noteSignIn();
+      FCMService().uploadToken();
+      _applyPrivacySettings();
+      return AfrisoftOutcome.signedIn;
+    } catch (e) {
+      if (e is ApiException && e.body['ticket'] is String) {
+        _afrisoftTicket = e.body['ticket'] as String;
+        return e.body['code'] == 'proof_required' ? AfrisoftOutcome.askProof : AfrisoftOutcome.askConsent;
+      }
+      _error = userFacingError(e);
+      return AfrisoftOutcome.failed;
+    } finally {
+      _loading = false;
+      notifyListeners();
+    }
+  }
+
   Future<bool> linkPhone(String phone, String code) async {
     final normalized = normalizePhone(phone);
     if (normalized == null) {
@@ -792,6 +879,7 @@ class AuthProvider extends ChangeNotifier {
   /// Déconnexion complète : efface jeton + PIN. Prochaine fois = SMS / OAuth.
   Future<void> switchPhone() async {
     _stopRealtimeServices();
+    await CompteAfrisoftService.noteSignOut();
     await _api.clearToken();
     await _cacheUser(null);
     await _writeSessionUnlocked(false);

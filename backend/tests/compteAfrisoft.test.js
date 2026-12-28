@@ -46,6 +46,8 @@ const db = ({ linked, byPhone, lastSeen = new Date(), phoneSub, session } = {}) 
 const ran = (part) => mockQuery.mock.calls.filter(([q]) => String(q).includes(part));
 
 let tokenReply;
+let me;
+let status;
 beforeEach(() => {
   mockQuery.mockReset();
   db();
@@ -54,9 +56,15 @@ beforeEach(() => {
   process.env.COMPTE_AFRISOFT_CLIENT_SECRET = "secret-1";
   process.env.COMPTE_AFRISOFT_RETOUR_URL = "https://api.test/api/auth/afrisoft/retour";
   tokenReply = () => Response.json({ id_token: idToken(), refresh_token: "r1" });
-  vi.stubGlobal("fetch", vi.fn(async (url) =>
-    String(url).endsWith("/jwks") ? Response.json({ keys: [jwk] }) : tokenReply()
-  ));
+  me = () => Response.json({ sub: "sub-1", identities: {} });
+  status = () => Response.json({ socialConnectors: [{ target: "apple" }, { target: "google" }] });
+  vi.stubGlobal("fetch", vi.fn(async (url) => {
+    const u = String(url);
+    if (u.endsWith("/jwks")) return Response.json({ keys: [jwk] });
+    if (u.endsWith("/oidc/me")) return me();
+    if (u.endsWith("/sign-in-exp")) return status();
+    return tokenReply();
+  }));
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -75,8 +83,15 @@ describe("switch", () => {
 
   it("gives the app its settings, never the secret", async () => {
     const res = await request(app).get("/api/auth/afrisoft/config");
-    expect(res.body.enabled).toBe(true);
+    expect(res.body).toMatchObject({ enabled: true, methods: ["phone", "google", "apple"] });
+    expect(res.body.scope).toContain("identities");
     expect(JSON.stringify(res.body)).not.toContain("secret-1");
+  });
+
+  it("turns off while the central service is down, so the app shows its former sign-in", async () => {
+    process.env.COMPTE_AFRISOFT_URL = "https://down.test";
+    status = () => new Response("", { status: 502 });
+    expect((await request(app).get("/api/auth/afrisoft/config")).body).toEqual({ enabled: false });
   });
 });
 
@@ -128,6 +143,31 @@ describe("sign-in", () => {
     expect((await send(null)).body.code).toBe("proof_required");
     expect((await send("someone-else")).body.code).toBe("proof_required");
     expect((await send("u1")).status).toBe(200);
+  });
+
+  it("recognises an old Google or Apple account, even unused for long and without a number", async () => {
+    for (const [identities, column] of [
+      [{ google: { userId: "g-1" } }, "google_id"],
+      [{ apple: { userId: "a-1" } }, "apple_id"],
+    ]) {
+      db({ byPhone: user({ phone: null, [column]: Object.values(identities)[0].userId }), lastSeen: null });
+      me = () => Response.json({ sub: "sub-1", identities });
+      const res = await login();
+      expect(res.body.code).toBe("consent_required");
+      const ok = await request(app).post("/api/auth/afrisoft/lier").send({ ticket: res.body.ticket, consent: true });
+      expect(ok.status).toBe(200);
+      expect(ran("SET phone = $2").at(-1)[1]).toEqual(["u1", "+243811234567"]);
+    }
+  });
+
+  it("creates nothing when it cannot tell whether an account exists", async () => {
+    for (const reply of [() => new Response("", { status: 500 }), () => Response.json({ sub: "someone-else", identities: {} })]) {
+      me = reply;
+      expect((await login()).body.code).toBe("unavailable");
+    }
+    expect(ran("INSERT INTO users")).toHaveLength(0);
+    db({ linked: user() });
+    expect((await login()).status).toBe(200);
   });
 
   it("does not take a number tied to another Compte AfriSoft", async () => {

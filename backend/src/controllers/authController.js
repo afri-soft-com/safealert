@@ -2,6 +2,7 @@ const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const { pool } = require("../config/database");
+const { eraseUser, inTransaction } = require("../services/userDeletion");
 const { sendSMS, isSMSConfigured } = require("../services/sms");
 const { sanitizeSmsPourSerdiPay } = require("../services/smsSanitize");
 const { normalizePhone, phoneLookupVariants } = require("../utils/phone");
@@ -866,11 +867,7 @@ const revokeDevice = async (req, res) => {
 
 const deleteAccount = async (req, res) => {
   try {
-    await pool.query("DELETE FROM otp_codes WHERE phone = (SELECT phone FROM users WHERE id = $1)", [req.userId]);
-    await pool.query("DELETE FROM incidents WHERE user_id = $1", [req.userId]);
-    await pool.query("DELETE FROM trust_contacts WHERE user_id = $1 OR contact_phone = (SELECT phone FROM users WHERE id = $1)", [req.userId]);
-    await pool.query("DELETE FROM user_devices WHERE user_id = $1", [req.userId]);
-    await pool.query("DELETE FROM users WHERE id = $1", [req.userId]);
+    await inTransaction(pool, (db) => eraseUser(db, req.userId));
     return res.json({ message: "Compte supprimé" });
   } catch (err) {
     console.error("deleteAccount error:", err);

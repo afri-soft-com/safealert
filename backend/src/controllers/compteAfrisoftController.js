@@ -1,9 +1,8 @@
 const { pool } = require("../config/database");
-const { normalizePhone } = require("../utils/phone");
+const { normalizePhone, phoneLookupVariants } = require("../utils/phone");
 const afrisoft = require("../services/compteAfrisoft");
 const {
   createSessionToken,
-  findUserByPhone,
   platformAdminPhone,
   publicSessionUser,
   uniquePseudo,
@@ -19,13 +18,14 @@ const ERRORS = {
   ticket_expired: [401, "Délai dépassé. Recommencez la connexion."],
   phone_not_verified: [403, "Votre numéro n'est pas vérifié sur le Compte AfriSoft."],
   support: [409, "Ce numéro est déjà lié à un autre Compte AfriSoft. Contactez l'assistance."],
+  several_accounts: [409, "Vous avez plusieurs comptes SafeAlert. Contactez l'assistance pour les réunir."],
   staff: [403, "Les comptes de l'équipe se connectent par code SMS."],
   inactive: [403, "Ce compte a été désactivé."],
   proof_required: [
     409,
     "Votre compte SafeAlert n'a pas servi depuis longtemps. Connectez-vous d'abord comme d'habitude, puis liez votre Compte AfriSoft.",
   ],
-  consent_required: [409, "Un compte SafeAlert existe déjà avec ce numéro. Voulez-vous le lier à votre Compte AfriSoft ?"],
+  consent_required: [409, "Vous avez déjà un compte SafeAlert. Voulez-vous le relier à votre Compte AfriSoft ?"],
   unavailable: [503, "Le Compte AfriSoft ne répond pas. Connectez-vous par code SMS."],
   misconfigured: [503, "Le Compte AfriSoft ne répond pas. Connectez-vous par code SMS."],
 };
@@ -47,50 +47,87 @@ const lastActivity = async (user) => {
   return r.rows[0]?.at || null;
 };
 
+/**
+ * Writes on the SafeAlert account what the Compte AfriSoft has proved, so the former sign-in
+ * (fallback, older versions) reaches the same account. A value already held by someone else is left alone.
+ */
+const complete = async (user, phone, external) => {
+  let result = user;
+  for (const [column, value] of [["phone", phone], ["google_id", external?.googleId], ["apple_id", external?.appleId]]) {
+    if (!value || user[column]) continue;
+    try {
+      const r = await pool.query(
+        `UPDATE users SET ${column} = $2, updated_at = NOW() WHERE id = $1 AND ${column} IS NULL RETURNING *`,
+        [user.id, value]
+      );
+      result = r.rows[0] || result;
+    } catch (err) {
+      if (err.code !== "23505") throw err;
+    }
+  }
+  return result;
+};
+
+const findAccounts = async (phone, external) => {
+  const r = await pool.query(
+    "SELECT * FROM users WHERE phone = ANY($1::text[]) OR google_id = $2 OR apple_id = $3",
+    [phone ? phoneLookupVariants(phone) : [], external?.googleId || null, external?.appleId || null]
+  );
+  return r.rows;
+};
+
 const resolveUser = async (identity, { consent, proofUserId }) => {
   const linked = await pool.query(
     `SELECT u.* FROM compte_afrisoft c JOIN users u ON u.id = c.user_id WHERE c.sub = $1`,
     [identity.sub]
   );
   const phone = identity.phone ? normalizePhone(identity.phone) : null;
-  const phoneUser = !linked.rows[0] && phone ? await findUserByPhone(phone) : null;
-  const target = linked.rows[0] || phoneUser;
+  const { external } = identity;
+  const found = linked.rows[0] ? [] : await findAccounts(phone, external);
+  const targets = [...linked.rows, ...found];
+  const match = found[0];
   // Team accounts keep their own sign-in: a central account must not open the admin side.
-  if ((target && isStaffRole(target.role)) || (!target && phone && phone === platformAdminPhone())) {
+  if (targets.some((t) => isStaffRole(t.role)) || (phone && phone === platformAdminPhone())) {
     throw new afrisoft.AfrisoftError("staff");
   }
-  if (target && target.is_active === false) throw new afrisoft.AfrisoftError("inactive");
+  if (targets.some((t) => t.is_active === false)) throw new afrisoft.AfrisoftError("inactive");
 
-  const existing = phoneUser
-    ? await pool.query("SELECT sub FROM compte_afrisoft WHERE user_id = $1", [phoneUser.id])
+  const existing = match
+    ? await pool.query("SELECT sub FROM compte_afrisoft WHERE user_id = $1", [match.id])
     : { rows: [] };
   const action = afrisoft.decideLink({
     identity: { ...identity, phone },
     linkedUser: linked.rows[0],
-    phoneUser,
-    phoneUserSub: existing.rows[0]?.sub,
-    lastActivity: phoneUser ? await lastActivity(phoneUser) : null,
+    found,
+    foundSub: existing.rows[0]?.sub,
+    lastActivity: match ? await lastActivity(match) : null,
     consent,
-    proof: Boolean(phoneUser && proofUserId === phoneUser.id),
+    proof: Boolean(
+      match &&
+        (proofUserId === match.id ||
+          (external?.googleId && external.googleId === match.google_id) ||
+          (external?.appleId && external.appleId === match.apple_id))
+    ),
   });
 
-  if (action === "login") return { user: linked.rows[0], isNew: false };
+  if (action === "login") return { user: await complete(linked.rows[0], phone, external), isNew: false };
   if (action === "link") {
-    await pool.query("UPDATE compte_afrisoft SET user_id = $2 WHERE sub = $1", [identity.sub, phoneUser.id]);
-    return { user: phoneUser, isNew: false };
+    await pool.query("UPDATE compte_afrisoft SET user_id = $2 WHERE sub = $1", [identity.sub, match.id]);
+    return { user: await complete(match, phone, external), isNew: false };
   }
   if (action === "create") {
     const pseudo = await uniquePseudo(identity.name);
     // One statement: no user without its link.
     const created = await pool.query(
       `WITH u AS (
-         INSERT INTO users (phone, pseudo, role) VALUES ($1, $2, 'citizen') RETURNING *
+         INSERT INTO users (phone, pseudo, role, google_id, apple_id)
+         VALUES ($1, $2, 'citizen', $4, $5) RETURNING *
        ), l AS (
          INSERT INTO compte_afrisoft (sub, user_id) SELECT $3, id FROM u
          ON CONFLICT (sub) DO UPDATE SET user_id = EXCLUDED.user_id
        )
        SELECT * FROM u`,
-      [phone, pseudo, identity.sub]
+      [phone, pseudo, identity.sub, external.googleId, external.appleId]
     );
     return { user: created.rows[0], isNew: true };
   }
@@ -108,16 +145,18 @@ const openSession = async (req, res, { user, isNew }, sub) => {
   return res.json({ token, deviceId, isNew, needsPinSetup: true, user: publicSessionUser(user) });
 };
 
-/** What the app needs to open the sign-in page. */
-const getConfig = (_req, res) => {
+/** What the app needs to open the sign-in page. Down: off, so the app shows its former sign-in. */
+const getConfig = async (_req, res) => {
   const s = afrisoft.settings();
-  if (!s) return res.json({ enabled: false });
+  const methods = s && (await afrisoft.openMethods(s));
+  if (!methods) return res.json({ enabled: false });
   return res.json({
     enabled: true,
+    methods,
     authorizeUrl: `${s.issuer}/auth`,
     clientId: s.clientId,
     redirectUri: s.redirectUri,
-    scope: "openid profile phone offline_access",
+    scope: "openid profile phone identities offline_access",
   });
 };
 

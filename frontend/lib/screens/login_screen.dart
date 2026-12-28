@@ -5,7 +5,9 @@ import 'package:provider/provider.dart';
 import '../theme.dart';
 import '../providers/auth_provider.dart';
 import '../services/apple_auth_service.dart';
+import '../services/compte_afrisoft_service.dart';
 import '../services/otp_sms_autofill.dart';
+import '../utils/phone.dart';
 import '../widgets/app_logo.dart';
 
 enum _LoginStep { phone, otp, pinUnlock, pinCreate }
@@ -40,9 +42,17 @@ class _LoginScreenState extends State<LoginScreen> {
   AuthProvider? _auth;
   String _appVersionLabel = '';
 
+  /// Compte AfriSoft on: every button leads there. Off or down: former sign-in.
+  AfrisoftConfig? _afrisoft;
+  late Future<void> _afrisoftRead;
+
+  /// The person agreed to link, and is proving the account is theirs the former way.
+  bool _linkAfterLogin = false;
+
   @override
   void initState() {
     super.initState();
+    _afrisoftRead = _readAfrisoft();
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
     _loadAppVersion();
   }
@@ -164,18 +174,91 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
+  Future<void> _readAfrisoft() async {
+    final config = await context.read<AuthProvider>().afrisoftConfig();
+    if (mounted) setState(() => _afrisoft = config);
+  }
+
+  /// False when the Compte AfriSoft is not used: the caller then signs in the former way.
+  Future<bool> _viaAfrisoft({String? method, String? phone}) async {
+    await _afrisoftRead;
+    final config = _afrisoft;
+    if (!mounted || config == null || !config.methods.contains(method ?? 'phone')) return false;
+    final auth = context.read<AuthProvider>();
+    var outcome = await auth.loginWithAfrisoft(config, method: method, phone: phone);
+    if (!mounted) return true;
+    if (outcome == AfrisoftOutcome.askConsent) {
+      final agreed = await _askLink(
+        'Vous avez déjà un compte SafeAlert. Voulez-vous le relier à votre Compte AfriSoft ? '
+        'Vos contacts et vos groupes restent.',
+        'Relier',
+      );
+      if (!agreed || !mounted) return true;
+      outcome = await auth.linkAfrisoft();
+    } else if (outcome == AfrisoftOutcome.askProof) {
+      final agreed = await _askLink(
+        "Votre compte SafeAlert n'a pas servi depuis longtemps. Pour vérifier qu'il est bien à vous, "
+        "connectez-vous une fois comme avant. Il sera ensuite relié à votre Compte AfriSoft.",
+        'Continuer',
+      );
+      if (!agreed || !mounted) return true;
+      setState(() {
+        _linkAfterLogin = true;
+        _afrisoft = null;
+      });
+      return true;
+    }
+    if (!mounted) return true;
+    if (outcome == AfrisoftOutcome.signedIn) {
+      _goToPinCreate();
+    } else if (outcome == AfrisoftOutcome.failed) {
+      // Never leave someone stuck: the former sign-in comes back.
+      setState(() => _afrisoft = null);
+    }
+    return true;
+  }
+
+  Future<bool> _askLink(String text, String action) async =>
+      await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: const Text('Votre compte SafeAlert'),
+          content: Text(text),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(action)),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// After a former sign-in. If linking fails, the person is signed in anyway.
+  Future<void> _finishLogin() async {
+    if (_linkAfterLogin) {
+      _linkAfterLogin = false;
+      final auth = context.read<AuthProvider>();
+      if (await auth.linkAfrisoft() != AfrisoftOutcome.signedIn) auth.clearError();
+    }
+    if (mounted) _goToPinCreate();
+  }
+
+  void _goToPinCreate() {
+    _pinCtrl.clear();
+    _pinConfirmCtrl.clear();
+    setState(() => _step = _LoginStep.pinCreate);
+  }
+
   Future<void> _continueWithGoogle() async {
     if (!_accepteCgu) {
       _showCguRequired();
       return;
     }
+    if (await _viaAfrisoft(method: 'google') || !mounted) return;
     final auth = context.read<AuthProvider>();
     final ok = await auth.loginWithGoogle();
-    if (ok && mounted) {
-      _pinCtrl.clear();
-      _pinConfirmCtrl.clear();
-      setState(() => _step = _LoginStep.pinCreate);
-    }
+    if (ok && mounted) await _finishLogin();
   }
 
   Future<void> _continueWithApple() async {
@@ -183,13 +266,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _showCguRequired();
       return;
     }
+    if (await _viaAfrisoft(method: 'apple') || !mounted) return;
     final auth = context.read<AuthProvider>();
     final ok = await auth.loginWithApple();
-    if (ok && mounted) {
-      _pinCtrl.clear();
-      _pinConfirmCtrl.clear();
-      setState(() => _step = _LoginStep.pinCreate);
-    }
+    if (ok && mounted) await _finishLogin();
   }
 
   void _showCguRequired() {
@@ -203,6 +283,10 @@ class _LoginScreenState extends State<LoginScreen> {
       _showCguRequired();
       return;
     }
+    // An invalid number is reported by requestCode below.
+    final phone = normalizePhone(_phoneCtrl.text.trim());
+    if (phone != null && await _viaAfrisoft(phone: phone)) return;
+    if (!mounted) return;
     final auth = context.read<AuthProvider>();
     final ok = await auth.requestCode(_phoneCtrl.text.trim());
     if (ok && mounted) {
@@ -220,9 +304,7 @@ class _LoginScreenState extends State<LoginScreen> {
     );
     if (ok && mounted) {
       stopOtpSmsListen();
-      _pinCtrl.clear();
-      _pinConfirmCtrl.clear();
-      setState(() => _step = _LoginStep.pinCreate);
+      await _finishLogin();
     }
   }
 
@@ -461,7 +543,7 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   List<Widget> _phoneFields(AuthProvider auth) {
-    final showApple = _showApple;
+    final showApple = _showApple || (_afrisoft?.methods.contains('apple') ?? false);
     return [
       _cguCheckbox(),
       const SizedBox(height: 16),
@@ -535,7 +617,7 @@ class _LoginScreenState extends State<LoginScreen> {
         width: double.infinity,
         child: Semantics(
           button: true,
-          label: 'Envoyer le code de connexion',
+          label: _afrisoft == null ? 'Envoyer le code de connexion' : 'Continuer avec ce numéro',
           child: ElevatedButton(
             onPressed: auth.loading || !_accepteCgu ? null : _sendCode,
             child: auth.loading
@@ -544,10 +626,18 @@ class _LoginScreenState extends State<LoginScreen> {
                     width: 20,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Envoyer le code', style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
+                : Text(_afrisoft == null ? 'Envoyer le code' : 'Continuer', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
           ),
         ),
       ),
+      if (_afrisoft != null) ...[
+        const SizedBox(height: 14),
+        const Text(
+          'Téléphone, Google ou Apple : le même Compte AfriSoft, dans toutes les applications AfriSoft.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: Colors.white60, fontSize: 12, height: 1.35),
+        ),
+      ],
     ];
   }
 

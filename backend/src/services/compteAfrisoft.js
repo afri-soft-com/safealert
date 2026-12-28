@@ -11,6 +11,8 @@ const RETRY_AFTER = "1 minute";
 const STALE_ACCOUNT_DAYS = 180;
 const TICKET_TTL_SECONDS = 600;
 const HTTP_TIMEOUT_MS = 8000;
+const STATUS_TIMEOUT_MS = 3000;
+const STATUS_TTL_MS = 30_000;
 
 class AfrisoftError extends Error {
   constructor(code) {
@@ -92,6 +94,40 @@ const verifyIdToken = async (s, idToken) => {
   }
 };
 
+/** Google and Apple ids tied to the Compte AfriSoft: they find accounts opened here before. Null: no answer. */
+const readExternalIds = async (s, accessToken, sub) => {
+  try {
+    const r = await fetch(`${s.issuer}/me`, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      signal: AbortSignal.timeout(HTTP_TIMEOUT_MS),
+    });
+    const me = r.ok ? await r.json() : null;
+    if (me?.sub !== sub) return null;
+    const id = (target) => {
+      const v = me.identities?.[target]?.userId;
+      return typeof v === "string" && v ? v : null;
+    };
+    return { googleId: id("google"), appleId: id("apple") };
+  } catch {
+    return null;
+  }
+};
+
+let status = { url: null, at: 0, methods: null };
+/** Ways to sign in that are open on the Compte AfriSoft, or null when it is down. Kept 30 s. */
+const openMethods = (s) => {
+  if (status.url !== s.url || Date.now() - status.at > STATUS_TTL_MS) {
+    const read = async () => {
+      const r = await fetch(`${s.url}/api/.well-known/sign-in-exp`, { signal: AbortSignal.timeout(STATUS_TIMEOUT_MS) });
+      if (!r.ok) return null;
+      const { socialConnectors = [] } = await r.json();
+      return ["phone", ...["google", "apple"].filter((m) => socialConnectors.some((c) => c.target === m))];
+    };
+    status = { url: s.url, at: Date.now(), methods: read().catch(() => null) };
+  }
+  return status.methods;
+};
+
 /** Exchanges the one-time code. Returns the verified identity and keeps the refresh token. */
 const exchangeCode = async ({ code, codeVerifier }) => {
   const s = requireSettings();
@@ -132,11 +168,12 @@ const exchangeCode = async ({ code, codeVerifier }) => {
     sub: claims.sub,
     phone: claims.phone_number_verified === true ? claims.phone_number : null,
     name: claims.name || null,
+    external: await readExternalIds(s, body.access_token, claims.sub),
   };
 };
 
 const signTicket = (identity) =>
-  jwt.sign({ phone: identity.phone, name: identity.name }, derivedKey("ticket"), {
+  jwt.sign({ phone: identity.phone, name: identity.name, external: identity.external }, derivedKey("ticket"), {
     subject: identity.sub,
     expiresIn: TICKET_TTL_SECONDS,
   });
@@ -144,21 +181,25 @@ const signTicket = (identity) =>
 const readTicket = (ticket) => {
   try {
     const t = jwt.verify(String(ticket || ""), derivedKey("ticket"), { algorithms: ["HS256"] });
-    return { sub: t.sub, phone: t.phone, name: t.name };
+    return { sub: t.sub, phone: t.phone, name: t.name, external: t.external };
   } catch {
     throw new AfrisoftError("ticket_expired");
   }
 };
 
 /**
- * What to do with a verified identity. Two accounts are never merged on a phone number alone:
- * operators give old numbers to new people.
+ * What to do with a verified identity. `found`: accounts with the same number, Google or Apple.
+ * Two accounts are never merged on a phone number alone: operators give old numbers to new people.
+ * `proof`: same Google or Apple, or a session of that very account.
  */
-const decideLink = ({ identity, linkedUser, phoneUser, phoneUserSub, lastActivity, consent, proof, now = Date.now() }) => {
+const decideLink = ({ identity, linkedUser, found, foundSub, lastActivity, consent, proof, now = Date.now() }) => {
   if (linkedUser) return "login";
   if (!identity.phone) return "phone_not_verified";
-  if (!phoneUser) return "create";
-  if (phoneUserSub && phoneUserSub !== identity.sub) return "support";
+  // Without this answer we could open a second account for the same person.
+  if (!identity.external) return "unavailable";
+  if (found.length === 0) return "create";
+  if (found.length > 1) return "several_accounts";
+  if (foundSub && foundSub !== identity.sub) return "support";
   const days = lastActivity ? (now - new Date(lastActivity).getTime()) / 86_400_000 : Infinity;
   if (days > STALE_ACCOUNT_DAYS && proof !== true) return "proof_required";
   return consent === true ? "link" : "consent_required";
@@ -233,6 +274,7 @@ const isSessionAllowed = async (decoded) => {
 module.exports = {
   AfrisoftError,
   settings,
+  openMethods,
   exchangeCode,
   signTicket,
   readTicket,
